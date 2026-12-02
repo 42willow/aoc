@@ -1,6 +1,5 @@
 const std = @import("std");
 const input = @embedFile("./input.txt");
-const example = @embedFile("./example.txt");
 
 pub fn main() !void {
     var safe: std.heap.SafeAllocator = .init(std.heap.page_allocator, .{});

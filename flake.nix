@@ -11,17 +11,12 @@
       zt = pkgs.writeShellScriptBin "zt" ''
         set -euo pipefail
         day="''${1:?usage: zt <01..12>}"
-        zig build "test-''${day}" 2>&1
+        zig test "src/''${day}/main.zig" 2>&1
       '';
       zr = pkgs.writeShellScriptBin "zr" ''
         set -euo pipefail
         day="''${1:?usage: zr <01..12>}"
-        zig build "run-''${day}" 2>&1
-      '';
-      zb = pkgs.writeShellScriptBin "zb" ''
-        set -euo pipefail
-        day="''${1:?usage: zb <01..12>}"
-        zig build "bench-''${day}" 2>&1
+        zig run "src/''${day}/main.zig" 2>&1
       '';
     in {
       default = pkgs.mkShell {
@@ -29,7 +24,6 @@
           zig
           zt
           zr
-          zb
         ];
       };
     });

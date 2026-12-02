@@ -1,15 +1,14 @@
 const std = @import("std");
-const utils = @import("utils");
 const input = @embedFile("./input.txt");
 const example = @embedFile("./example.txt");
 
-pub fn main(init: std.process.Init) !void {
-    const iterations = 1_000;
-    const allocator = std.heap.smp_allocator;
-    // const allocator = std.heap.page_allocator;
+pub fn main() !void {
+    var safe: std.heap.SafeAllocator = .init(std.heap.page_allocator, .{});
+    defer _ = safe.deinit();
+    const allocator = safe.allocator();
 
-    try utils.benchPart("part 1", init.io, allocator, part1, input, iterations);
-    try utils.benchPart("part 2", init.io, allocator, part2, input, iterations);
+    std.debug.print("part 1: {}\n", .{try part1(allocator, input)});
+    std.debug.print("part 2: {}\n", .{try part2(allocator, input)});
 }
 
 fn part1(allocator: std.mem.Allocator, data: []const u8) !u64 {
@@ -18,14 +17,6 @@ fn part1(allocator: std.mem.Allocator, data: []const u8) !u64 {
 
 fn part2(allocator: std.mem.Allocator, data: []const u8) !u64 {
     return solve(allocator, data, .lowest);
-}
-
-test "part 1" {
-    try utils.testPart("part 1", part1, example, @as(u64, 186276));
-}
-
-test "part 2" {
-    try utils.testPart("part 2", part2, example, @as(u64, 193050));
 }
 
 const Ids = std.hash_map.AutoHashMapUnmanaged(u16, u16);
@@ -101,4 +92,12 @@ fn findThree(ids: *const Ids, side: Side) [3]?Entry {
     }
 
     return slots;
+}
+
+test "part 1" {
+    try std.testing.expectEqual(part1(std.testing.allocator, example), @as(u64, 186276));
+}
+
+test "part 2" {
+    try std.testing.expectEqual(part2(std.testing.allocator, example), @as(u64, 193050));
 }
