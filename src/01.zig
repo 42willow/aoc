@@ -1,16 +1,15 @@
 const std = @import("std");
+const utils = @import("utils.zig");
 const input = @embedFile("./inputs/01.txt");
 const example = @embedFile("./examples/01.txt");
-const builtin = @import("builtin");
-const debug_print = builtin.mode == .Debug;
 
-pub fn main() !void {
-    var safe: std.heap.SafeAllocator = .init(std.heap.page_allocator, .{});
-    defer _ = safe.deinit();
-    const allocator = safe.allocator();
+pub fn main(init: std.process.Init) !void {
+    const iterations = 1_000;
+    const allocator = std.heap.smp_allocator;
+    // const allocator = std.heap.page_allocator;
 
-    std.debug.print("Part 1: {}\n", .{try part1(allocator, input)});
-    std.debug.print("Part 2: {}\n", .{try part2(allocator, input)});
+    try utils.benchPart("part 1", init.io, allocator, part1, input, iterations);
+    try utils.benchPart("part 2", init.io, allocator, part2, input, iterations);
 }
 
 fn part1(allocator: std.mem.Allocator, data: []const u8) !u64 {
@@ -36,7 +35,7 @@ fn solve(allocator: std.mem.Allocator, data: []const u8, side: Side) !u64 {
     for (slots) |slot| {
         product *= slot.?.key;
     }
-    std.debug.print("product: {}\n", .{product});
+    // std.debug.print("product: {}\n", .{product});
     return product;
 }
 
