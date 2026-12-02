@@ -1,91 +1,99 @@
 import { styleText } from "node:util";
 import path from "node:path";
 import { submitAnswer } from "./api";
-import { confirm, error, getEst, info, usage, warn } from "./utils";
+import { confirm, error, parseAocArgs, usage, warn } from "./utils";
 
-const [part, day, year] = process.argv.slice(2);
-
-if (
-  process.argv.slice(2).includes("--help") ||
-  process.argv.slice(2).includes("-h")
-) {
-  usage("bun solve <part> [day] [year]");
-  info("if no arguments are provided the current day and year will be used");
-
+const { part, day, year, help } = parseAocArgs(undefined, {
+  allowPart: true,
+  requirePart: true,
+});
+if (help) {
+  usage("aoc solve <part> [day] [year] [-p part] [-d day] [-y year]");
   process.exit(0);
 }
+await solve(part!, day, year);
 
-if (part) {
-  const partNum = parseInt(part);
-  if (partNum !== 1 && partNum !== 2) throw new Error("part must be 1 or 2");
+async function runTsSolution(dayDir: string, part: 1 | 2): Promise<string> {
+  const tsPath = path.join(dayDir, "index.ts");
+  const inputFile = Bun.file(path.join(dayDir, "input.txt"));
+  const mod = await import(tsPath);
+  const input = mod.parse(await inputFile.text());
+  const answer = part === 1 ? await mod.partOne(input) : await mod.partTwo(input);
+  return answer === undefined || answer === null ? "" : answer.toString();
+}
 
-  if (day && year) {
-    solve(partNum, parseInt(day), parseInt(year));
-  } else {
-    const [day, year] = getEst();
-    solve(partNum, day, year);
+async function runZigSolution(dayDir: string, part: 1 | 2): Promise<string> {
+  const proc = Bun.spawn(["zig", "run", "main.zig", "--", part.toString()], {
+    cwd: dayDir,
+    stdout: "pipe",
+    stderr: "inherit",
+  });
+
+  const stdoutText = await new Response(proc.stdout).text();
+  const exitCode = await proc.exited;
+
+  if (exitCode !== 0) {
+    throw new Error(`zig run failed with exit code ${exitCode}`);
   }
-} else {
-  throw new Error("part argument is required to submit answer");
+
+  const lines = stdoutText.trim().split(/\r?\n/).filter(Boolean);
+  return lines.at(-1) ?? "";
 }
 
 export async function solve(part: 1 | 2, day: number, year: number) {
   const dayStr = day.toString().padStart(2, "0");
-  const srcDir = path.join(import.meta.dirname, `../src/${year}`);
-  const dayDir = path.join(srcDir, `day${dayStr}`);
-  const inputFile = Bun.file(path.join(dayDir, "input.txt"));
+  const dayDir = path.join(import.meta.dirname, `../src/${year}/day${dayStr}`);
 
-  console.log(
-    styleText(["magenta", "bold"], "solving ") + `${year}, day ${day}`,
-  );
+  const zigFile = path.join(dayDir, "main.zig");
+  const tsFile = path.join(dayDir, "index.ts");
 
-  // run solution
-  import(path.join(dayDir, "index.ts"))
-    .then(async (module) => {
-      console.log(styleText(["gray"], "running solution..."));
-      const input = module.parse(await inputFile.text());
+  const hasZig = await Bun.file(zigFile).exists();
+  const hasTs = await Bun.file(tsFile).exists();
 
-      let answer;
-      if (part === 1) {
-        answer = await module.partOne(input);
-      } else {
-        answer = await module.partTwo(input);
-      }
+  if (!hasZig && !hasTs) {
+    error(`no main.zig or index.ts found in ${dayDir}`);
+    process.exit(1);
+  }
 
-      if (!answer) warn("no answer returned from solve function");
+  console.log(styleText(["magenta", "bold"], "solving ") + `${year}, day ${day} (part ${part})`);
 
-      console.log(styleText(["green", "bold"], `answer: ${answer}`));
+  let answer: string;
+  try {
+    console.log(styleText(["gray"], "running solution..."));
+    if (hasZig) {
+      answer = await runZigSolution(dayDir, part);
+    } else {
+      answer = await runTsSolution(dayDir, part);
+    }
+  } catch (err) {
+    error("failed to run solution:");
+    error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  }
 
-      if (!part) {
-        warn("part not specified, cannot submit answer");
-        return;
-      }
+  if (!answer) {
+    warn("no answer returned from solve function");
+    return;
+  }
 
-      // prompt to submit answer
-      const confirmed = await confirm("submit answer?");
-      if (confirmed) {
-        const correct = await submitAnswer(
-          day,
-          year,
-          part,
-          answer.toString(),
-        ).catch((err) => {
-          error(err.message);
-        });
+  console.log(styleText(["green", "bold"], `answer: ${answer}`));
 
-        if (correct === undefined) return;
+  const confirmed = await confirm("submit answer?");
+  if (!confirmed) {
+    console.log(styleText(["gray"], "answer not submitted"));
+    return;
+  }
 
-        if (correct) {
-          console.log(styleText(["green", "bold"], "✓ correct answer!"));
-        } else {
-          console.log(styleText(["red", "bold"], "✗ incorrect answer"));
-        }
-      } else {
-        console.log(styleText(["gray"], "answer not submitted"));
-      }
-    })
-    .catch((err) => {
-      error("failed to run solution:");
-      error(err);
-    });
+  const correct = await submitAnswer(day, year, part, answer).catch((err) => {
+    error(err.message);
+    return undefined;
+  });
+
+  if (correct === undefined) return;
+
+  if (correct) {
+    console.log(styleText(["green", "bold"], "✓ correct answer!"));
+  } else {
+    console.log(styleText(["red", "bold"], "✗ incorrect answer"));
+  }
 }

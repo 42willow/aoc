@@ -3,26 +3,14 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { existsSync } from "node:fs";
 import { fetchInput, ApiError } from "./api";
-import { error, info, usage, confirm, getEst } from "./utils";
+import { error, info, usage, confirm, parseAocArgs } from "./utils";
 
-const [day, year] = process.argv.slice(2);
-
-if (
-  process.argv.slice(2).includes("--help") ||
-  process.argv.slice(2).includes("-h")
-) {
-  usage("bun scaffold [day] [year]");
-  info("if no arguments are provided the current day and year will be used");
-
+const { day, year, help } = parseAocArgs(undefined, { allowPart: false });
+if (help) {
+  usage("aoc scaffold [day] [year] [-d day] [-y year]");
   process.exit(0);
 }
-
-if (day && year) {
-  scaffold(parseInt(day), parseInt(year));
-} else {
-  const [day, year] = getEst();
-  scaffold(day, year);
-}
+await scaffold(day, year);
 
 export async function scaffold(day: number, year: number) {
   const dayStr = day.toString().padStart(2, "0");
@@ -50,58 +38,19 @@ export async function scaffold(day: number, year: number) {
 
   // check if directory exists
   if (existsSync(srcDir)) {
-    const confirmed = await confirm(
-      "directory exists, do you wish to continue?",
-    );
-
+    const confirmed = await confirm("directory exists, do you wish to continue?");
     if (!confirmed) return;
   }
 
   await mkdir(srcDir, { recursive: true });
 
-  function ts(strings: TemplateStringsArray, ...values: any[]) {
-    let raw = String.raw(strings, ...values);
-    return raw.trim();
-  }
+  const tsIndex = Bun.file("../templates/index.ts");
+  const tsIndexTest = Bun.file("../templates/index.test.ts");
+  const zigMain = Bun.file("../templates/index.test.ts");
 
-  const test = ts`
-import { parse, partOne, partTwo } from ".";
-import { beforeAll, describe, test, expect } from "bun:test";
-import path from "node:path";
-
-const example = Bun.file(path.join(import.meta.dirname, "example.txt"));
-let parsedInput: any;
-
-describe("day ${day}", () => {
-  beforeAll(async () => {
-    parsedInput = parse(await example.text());
-    console.log(parsedInput);
-  });
-  test("part 1", () => {
-    expect(partOne(parsedInput)).toBe("");
-  });
-  test("part 2", () => {
-    expect(partTwo(parsedInput)).toBe("");
-  });
-});
-`;
-
-  const solution = ts`
-export function parse(input: string) {
-  return input;
-}
-
-export function partOne(input: ReturnType<typeof parse>): string {
-  return "";
-}
-
-export function partTwo(input: ReturnType<typeof parse>): string {
-  return "";
-}
-`;
-
-  await Bun.write(path.join(dayDir, `index.ts`), solution);
-  await Bun.write(path.join(dayDir, `index.test.ts`), test);
+  await Bun.write(path.join(dayDir, "index.ts"), tsIndex);
+  await Bun.write(path.join(dayDir, "index.test.ts"), tsIndexTest);
+  await Bun.write(path.join(dayDir, "main.zig"), zigMain);
   await Bun.write(path.join(dayDir, `input.txt`), input ?? "");
   await Bun.write(path.join(dayDir, `example.txt`), "");
 

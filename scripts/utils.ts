@@ -1,11 +1,10 @@
+import { parseArgs as nodeParseArgs } from "node:util";
 import { styleText } from "node:util";
 import readline from "node:readline";
 
-export function getEst(): [day: number, year: number] {
+function getEst(): [day: number, year: number] {
   const now = new Date();
-  const estDate = new Date(
-    now.toLocaleString("en-US", { timeZone: "America/New_York" }),
-  );
+  const estDate = new Date(now.toLocaleString("en-US", { timeZone: "America/New_York" }));
   if (estDate.getMonth() !== 11) {
     error("it's not december!");
   }
@@ -40,4 +39,76 @@ export function confirm(msg: string) {
       resolve(ans.toLowerCase() === "y");
     });
   });
+}
+
+export type Part = 1 | 2;
+
+export interface ParsedAocArgs {
+  part?: Part;
+  day: number;
+  year: number;
+  help: boolean;
+}
+
+export interface ParseAocOptions {
+  allowPart?: boolean;
+  requirePart?: boolean;
+}
+
+export function parseAocArgs(
+  argv: string[] = process.argv.slice(2),
+  opts: ParseAocOptions = {},
+): ParsedAocArgs {
+  const { allowPart = true, requirePart = false } = opts;
+
+  const { values, positionals } = nodeParseArgs({
+    args: argv,
+    allowPositionals: true,
+    strict: false,
+    options: {
+      part: { type: "string", short: "p" },
+      day: { type: "string", short: "d" },
+      year: { type: "string", short: "y" },
+      help: { type: "boolean", short: "h" },
+    },
+  });
+
+  const help = Boolean(values.help);
+  const [defaultDay, defaultYear] = getEst();
+
+  let rawPart: string | undefined;
+  let rawDay: string | undefined;
+  let rawYear: string | undefined;
+
+  if (allowPart) {
+    rawPart = typeof values.part === "string" ? values.part : positionals[0];
+    rawDay = typeof values.day === "string" ? values.day : positionals[1];
+    rawYear = typeof values.year === "string" ? values.year : positionals[2];
+  } else {
+    rawDay = typeof values.day === "string" ? values.day : positionals[0];
+    rawYear = typeof values.year === "string" ? values.year : positionals[1];
+  }
+
+  let part: Part | undefined;
+  if (rawPart !== undefined) {
+    const n = Number.parseInt(rawPart, 10);
+    if (n !== 1 && n !== 2) {
+      throw new Error(`part must be 1 or 2, got "${rawPart}"`);
+    }
+    part = n;
+  } else if (requirePart && !help) {
+    throw new Error("part argument is required (-p/--part or first positional)");
+  }
+
+  const day = rawDay !== undefined ? Number.parseInt(rawDay, 10) : defaultDay;
+  const year = rawYear !== undefined ? Number.parseInt(rawYear, 10) : defaultYear;
+
+  if (Number.isNaN(day) || day < 1 || day > 25) {
+    throw new Error(`day must be between 1 and 25, got "${rawDay}"`);
+  }
+  if (Number.isNaN(year) || year < 2015) {
+    throw new Error(`year is invalid, got "${rawYear}"`);
+  }
+
+  return { part, day, year, help };
 }
