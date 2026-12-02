@@ -1,17 +1,18 @@
 const std = @import("std");
-const input = @embedFile("./inputs/01.txt");
-const example = @embedFile("./examples/01.txt");
+const utils = @import("utils");
+const input = @embedFile("./input.txt");
+const example = @embedFile("./example.txt");
 
-pub fn main() !void {
-    var safe: std.heap.SafeAllocator = .init(std.heap.page_allocator, .{});
-    defer _ = safe.deinit();
-    const allocator = safe.allocator();
+pub fn main(init: std.process.Init) !void {
+    const iterations = 1_000;
+    const allocator = std.heap.smp_allocator;
+    // const allocator = std.heap.page_allocator;
 
-    std.debug.print("Part 1: {}\n", .{try part1(allocator, input)});
-    std.debug.print("Part 2: {}\n", .{try part2(allocator, input)});
+    try utils.benchPart("part 1", init.io, allocator, part1, input, iterations);
+    try utils.benchPart("part 2", init.io, allocator, part2, input, iterations);
 }
 
-fn part1(allocator: std.mem.Allocator, data: []const u8) !i64 {
+fn part1(allocator: std.mem.Allocator, data: []const u8) !u64 {
     _ = allocator;
     var lines = std.mem.tokenizeScalar(u8, data, '\n');
     while (lines.next()) |line| {
@@ -20,16 +21,19 @@ fn part1(allocator: std.mem.Allocator, data: []const u8) !i64 {
     return 0;
 }
 
-fn part2(allocator: std.mem.Allocator, data: []const u8) !i64 {
+fn part2(allocator: std.mem.Allocator, data: []const u8) !u64 {
     _ = allocator;
-    _ = data;
+    var lines = std.mem.tokenizeScalar(u8, data, '\n');
+    while (lines.next()) |line| {
+        _ = line;
+    }
     return 0;
 }
 
 test "part 1" {
-    try std.testing.expectEqual(@as(i64, 0), try part1(std.testing.allocator, example));
+    try utils.testPart("part 1", part1, example, @as(u64, 0));
 }
 
 test "part 2" {
-    try std.testing.expectEqual(@as(i64, 0), try part2(std.testing.allocator, example));
+    try utils.testPart("part 2", part2, example, @as(u64, 0));
 }
