@@ -1,5 +1,16 @@
 const std = @import("std");
 
+pub fn testPart(
+    comptime label: []const u8,
+    comptime func: anytype,
+    comptime example: []const u8,
+    comptime expected: anytype,
+) !void {
+    const output = try func(std.testing.allocator, example);
+    std.debug.print("{s} output: {any}\n", .{ label, output });
+    try std.testing.expectEqual(expected, output);
+}
+
 pub fn benchPart(
     comptime label: []const u8,
     io: std.Io,

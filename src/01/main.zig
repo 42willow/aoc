@@ -20,6 +20,14 @@ fn part2(allocator: std.mem.Allocator, data: []const u8) !u64 {
     return solve(allocator, data, .lowest);
 }
 
+test "part 1" {
+    try utils.testPart("part 1", part1, example, @as(u64, 186276));
+}
+
+test "part 2" {
+    try utils.testPart("part 2", part2, example, @as(u64, 193050));
+}
+
 const Ids = std.hash_map.AutoHashMapUnmanaged(u16, u16);
 const Entry = struct {
     key: u16,
@@ -93,12 +101,4 @@ fn findThree(ids: *const Ids, side: Side) [3]?Entry {
     }
 
     return slots;
-}
-
-test "part 1" {
-    try std.testing.expectEqual(@as(u64, 186276), try part1(std.testing.allocator, example));
-}
-
-test "part 2" {
-    try std.testing.expectEqual(@as(u64, 193050), try part2(std.testing.allocator, example));
 }

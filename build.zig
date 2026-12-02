@@ -50,18 +50,18 @@ fn addDay(
         .name = b.fmt("day{s}", .{day}),
         .root_module = day_mod,
     });
-    addRunStep(b, exe, b.fmt("run-{s}", .{day}), b.fmt("run day {s}", .{day}), true);
+    addRunStep(b, exe, b.fmt("run-{s}", .{day}), b.fmt("run day {s}", .{day}), true, false);
 
     const bench_exe = b.addExecutable(.{
         .name = b.fmt("day{s}-bench", .{day}),
         .root_module = bench_mod,
     });
-    addRunStep(b, bench_exe, b.fmt("bench-{s}", .{day}), b.fmt("benchmark day {s} (ReleaseFast)", .{day}), false);
+    addRunStep(b, bench_exe, b.fmt("bench-{s}", .{day}), b.fmt("benchmark day {s} (ReleaseFast)", .{day}), false, false);
 
     const day_tests = b.addTest(.{
         .root_module = day_mod,
     });
-    addRunStep(b, day_tests, b.fmt("test-{s}", .{day}), b.fmt("run tests for day {s}", .{day}), false);
+    addRunStep(b, day_tests, b.fmt("test-{s}", .{day}), b.fmt("run tests for day {s}", .{day}), false, true);
 }
 
 fn addRunStep(
@@ -70,8 +70,10 @@ fn addRunStep(
     step_name: []const u8,
     description: []const u8,
     passthrough_args: bool,
+    always_run: bool,
 ) void {
     const run_cmd = b.addRunArtifact(artifact);
+    run_cmd.has_side_effects = always_run;
     if (passthrough_args) {
         run_cmd.addPassthruArgs();
     }
