@@ -11,7 +11,7 @@
       zt = pkgs.writeShellScriptBin "zt" ''
         set -euo pipefail
         day="''${1:?usage: zt <01..12>}"
-        zig build "test-''${day}" 2>&1 | grep -v '^failed command:'
+        zig build "test-''${day}" 2>&1
       '';
       zr = pkgs.writeShellScriptBin "zr" ''
         set -euo pipefail

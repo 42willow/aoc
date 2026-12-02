@@ -7,7 +7,7 @@ pub fn testPart(
     comptime expected: anytype,
 ) !void {
     const output = try func(std.testing.allocator, example);
-    std.debug.print("{s} output: {any}\n", .{ label, output });
+    std.debug.print("{s} output: {any}\n\n", .{ label, output });
     try std.testing.expectEqual(expected, output);
 }
 
