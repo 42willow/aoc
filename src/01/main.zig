@@ -1,7 +1,7 @@
 const std = @import("std");
-const utils = @import("utils.zig");
-const input = @embedFile("./inputs/01.txt");
-const example = @embedFile("./examples/01.txt");
+const utils = @import("utils");
+const input = @embedFile("./input.txt");
+const example = @embedFile("./example.txt");
 
 pub fn main(init: std.process.Init) !void {
     const iterations = 1_000;
