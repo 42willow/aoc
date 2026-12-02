@@ -1,126 +1,91 @@
 const std = @import("std");
-const utils = @import("utils");
 const input = @embedFile("./input.txt");
 const example = @embedFile("./example.txt");
 
-pub fn main(init: std.process.Init) !void {
-    const iterations = 1;
-    const allocator = std.heap.smp_allocator;
-    // const allocator = std.heap.page_allocator;
+pub fn main() !void {
+    var safe: std.heap.SafeAllocator = .init(std.heap.page_allocator, .{});
+    defer _ = safe.deinit();
+    const allocator = safe.allocator();
+    _ = allocator;
 
-    try utils.benchPart("part 1", init.io, allocator, part1, input, iterations);
-    try utils.benchPart("part 2", init.io, allocator, part2, input, iterations);
+    std.debug.print("part 1: {}\n", .{try part1(input)});
+    std.debug.print("part 2: {}\n", .{try part2(input)});
 }
 
-fn part1(allocator: std.mem.Allocator, data: []const u8) !u64 {
-    _ = allocator;
-    const end = std.mem.indexOfScalar(u8, data, '\n') orelse data.len;
-    const instructions = data[0..end];
+fn part1(data: []const u8) !u64 {
     const pattern = "roygbv";
-    var dist: usize = 0;
-
-    // std.debug.print("len {}\n", .{pattern.len});
+    const instructions = data[0 .. std.mem.indexOfScalar(u8, data, '\n') orelse data.len];
+    var dist: u64 = 0;
 
     for (instructions) |target| {
-        // std.debug.print("\nnew target: {}\n", .{target});
-        dist += 1;
-        var curr = pattern[(dist % pattern.len)];
-        while (curr != target) {
+        while (true) {
             dist += 1;
-            curr = pattern[(dist % pattern.len)];
-            // std.debug.print("curr: {}, target: {}\n", .{ curr, target });
+            if (pattern[(dist % pattern.len)] == target) break;
         }
-        // std.debug.print("dist: {}\n", .{dist});
     }
+
     return dist;
 }
 
-fn part2(allocator: std.mem.Allocator, data: []const u8) !u64 {
-    const end = std.mem.indexOfScalar(u8, data, '\n') orelse data.len;
-    const program = data[0..end];
-    var dist: usize = 0;
+fn part2(data: []const u8) !u64 {
+    const pattern = "roygbv";
+    const instructions = data[0 .. std.mem.indexOfScalar(u8, data, '\n') orelse data.len];
 
-    // std.debug.print("len {}\n", .{pattern.len});
-
-    // preference target list
-    // if on r, then r is preferable, otherwise v, b, g, etc.
-    var waypoints: Waypoints = .empty;
-    for (program) |char| {
-        const waypoint: Waypoint = switch (char) {
-            'r' => .r,
-            'o' => .o,
-            'y' => .y,
-            'g' => .g,
-            'b' => .b,
-            'v' => .v,
-            else => unreachable,
-        };
-        const gop = try waypoints.getOrPutValue(allocator, waypoint, 0);
-        gop.value_ptr.* += 1;
+    // stores the number of each waypoint remaining
+    // the loop populates this list
+    var counts: [pattern.len]usize = @splat(0);
+    for (instructions) |char| {
+        const i = std.mem.indexOfScalar(u8, pattern, char) orelse unreachable;
+        counts[i] += 1;
     }
 
-    var curr: Waypoint = Waypoint.r; // red is always first
-    decrementWaypoint(.r, &waypoints);
+    var dist: u64 = 0;
+    var remaining: u64 = instructions.len; // waypoints left to be consumed
 
-    while (waypoints.count() != 0) {
-        const target: Waypoint = furthestWaypoint(curr, waypoints);
-        std.debug.print("target: {s}\n", .{@tagName(target)});
+    // always start at r
+    // consume 'r' and advance 6
+    counts[0] -= 1;
+    remaining -= 1;
+    dist += 6;
 
-        dist += 1;
-        curr = @fromBackingInt(@intCast(dist % WAYPOINT_COUNT));
-        std.debug.print("{} - {s}\n", .{ dist, @tagName(curr) });
-        while (curr != target) {
+    while (remaining > 0) {
+        const curr_idx = dist % pattern.len;
+        const target_idx = furthestIndex(curr_idx, &counts, pattern.len);
+
+        while (true) {
             dist += 1;
-            curr = @fromBackingInt(@intCast(dist % WAYPOINT_COUNT));
-            std.debug.print("{} - {s}\n", .{ dist, @tagName(curr) });
+            if (dist % pattern.len == target_idx) break;
         }
-        std.debug.print("\n", .{});
 
-        // reached a waypoint
-        decrementWaypoint(target, &waypoints);
+        counts[target_idx] -= 1;
+        remaining -= 1;
     }
 
-    return dist + 6;
+    return dist;
 }
-const Waypoint = enum { r, o, y, g, b, v };
-const Waypoints = std.hash_map.AutoHashMapUnmanaged(Waypoint, u16);
-const WAYPOINT_COUNT: u3 = @typeInfo(Waypoint).@"enum".field_names.len; // 6
 
-fn furthestWaypoint(curr: Waypoint, waypoints: Waypoints) Waypoint {
-    const curr_idx: u8 = @backingInt(curr);
-
-    for (0..WAYPOINT_COUNT) |step| {
-        const backsteps: u8 = @intCast(step);
-        const prev_idx: u8 = (curr_idx + WAYPOINT_COUNT - backsteps) % WAYPOINT_COUNT;
-        const candidate: Waypoint = @fromBackingInt(@intCast(prev_idx));
-        if (waypoints.contains(candidate)) {
-            return candidate;
+// steps backwards in the pattern (wrapped around) until a suitable position is found
+fn furthestIndex(curr_idx: usize, counts: *const [6]usize, len: usize) usize {
+    for (0..len) |step| {
+        // need to add len here otherwise there's an integer overflow before the modulus is applied
+        const candidate_idx = (curr_idx + len - step) % len;
+        if (counts[candidate_idx] > 0) {
+            return candidate_idx;
         }
     }
     unreachable;
 }
 
-fn decrementWaypoint(w: Waypoint, waypoints: *Waypoints) void {
-    const entry = waypoints.getEntry(w);
-    entry.?.value_ptr.* -= 1;
-    if (entry.?.value_ptr.* == 0) {
-        waypoints.removeByPtr(entry.?.key_ptr);
-        std.debug.print("removed waypoint {s}, 0 left\n", .{@tagName(w)});
-        return;
-    }
-    std.debug.print("decremented waypoint {s}, now {} left\n", .{ @tagName(w), entry.?.value_ptr.* });
+test "part 1" {
+    try std.testing.expectEqual(part1("obbvb"), @as(u64, 16));
+    try std.testing.expectEqual(part1("roygbv"), @as(u64, 11));
+    try std.testing.expectEqual(part1("vbgyor"), @as(u64, 30));
+    try std.testing.expectEqual(part1("vvvvvv"), @as(u64, 35));
 }
 
-// test "part 1" {
-//     try utils.testPart("part 1 - 1", part1, "obbvb", @as(u64, 16));
-//     try utils.testPart("part 1 - 2", part1, "roygbv", @as(u64, 11));
-//     try utils.testPart("part 1 - 3", part1, "vbgyor", @as(u64, 30));
-//     try utils.testPart("part 1 - 4", part1, "vvvvvv", @as(u64, 35));
-// }
-
 test "part 2" {
-    try utils.testPart("part 2 - 1", part2, "rybryb", @as(u64, 32));
-    try utils.testPart("part 2 - 2", part2, "vrvbvg", @as(u64, 33));
-    try utils.testPart("part 2 - 3", part2, "groovyyoyo", @as(u64, 55));
-    try utils.testPart("part 2 - 4", part2, "roygbvroygbvroygbv", @as(u64, 103));
+    try std.testing.expectEqual(part2("rybryb"), @as(u64, 32));
+    try std.testing.expectEqual(part2("vrvbvg"), @as(u64, 33));
+    try std.testing.expectEqual(part2("groovyyoyo"), @as(u64, 55));
+    try std.testing.expectEqual(part2("roygbvroygbvroygbv"), @as(u64, 103));
 }
