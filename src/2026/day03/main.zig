@@ -60,25 +60,16 @@ fn part2(allocator: std.mem.Allocator, data: []const u8) !u64 {
     var count: u64 = 0;
 
     // go through and find squares, with the leftmost corner, a square has equal sides!
-    var y: isize = 0;
-    while (y < h) : (y += 1) {
-        var x: isize = 0;
-        while (x < w) : (x += 1) {
+    for (0..height) |uy| {
+        for (0..width) |ux| {
+            const x: isize = @intCast(ux);
+            const y: isize = @intCast(uy);
             if (!isTree(grid.items, w, h, x, y)) continue;
 
-            // example
-            // .2...
-            // ....3
-            // .....
-            // 1....
-            // ...4.
-            // a = 1
-            // b = 3
-
-            var b: isize = 0;
-            while (y + b < h) : (b += 1) {
-                var a: isize = 1;
-                while (x + a < w) : (a += 1) {
+            for (0..height) |ub| {
+                for (1..width) |ua| {
+                    const b: isize = @intCast(ub);
+                    const a: isize = @intCast(ua);
                     if (isTree(grid.items, w, h, x + a, y - b) and // 2
                         isTree(grid.items, w, h, x + a + b, y - b + a) and // 3
                         isTree(grid.items, w, h, x + b, y + a)) // 4
@@ -97,6 +88,24 @@ fn isTree(grid: []const u8, w: isize, h: isize, x: isize, y: isize) bool {
     if (x < 0 or y < 0 or x >= w or y >= h) return false;
     return grid[@intCast(y * w + x)] == '#';
 }
+
+// examples
+
+// a = 1; b = 3
+//
+// .2...
+// ....3
+// .....
+// 1....
+// ...4.
+
+// a = 4; b = 0
+//
+// 1...2
+// .....
+// .....
+// .....
+// 4...3
 
 test "part 1" {
     try std.testing.expectEqual(@as(u64, 1), part1(std.testing.allocator, example_1));
