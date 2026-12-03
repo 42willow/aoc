@@ -43,6 +43,9 @@ export async function scaffold(
   ];
 
   if (langs.includes("ts")) {
+    const testTemplate = await Bun.file(path.join(templatesDir, "index.test.ts")).text();
+    const renderedTest = testTemplate.replaceAll("${day}", String(targetDay));
+
     targets.push(
       {
         path: path.join(dayDir, "index.ts"),
@@ -50,7 +53,7 @@ export async function scaffold(
       },
       {
         path: path.join(dayDir, "index.test.ts"),
-        content: Bun.file(path.join(templatesDir, "index.test.ts")),
+        content: renderedTest,
       },
     );
   }
