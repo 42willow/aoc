@@ -1,16 +1,6 @@
 const std = @import("std");
 const input = @embedFile("./input.txt");
 
-pub fn main() !void {
-    var safe: std.heap.SafeAllocator = .init(std.heap.page_allocator, .{});
-    defer _ = safe.deinit();
-    const allocator = safe.allocator();
-    _ = allocator;
-
-    std.debug.print("part 1: {}\n", .{try part1(input)});
-    std.debug.print("part 2: {}\n", .{try part2(input)});
-}
-
 fn part1(data: []const u8) !u64 {
     const pattern = "roygbv";
     const instructions = data[0 .. std.mem.indexOfScalar(u8, data, '\n') orelse data.len];
@@ -87,4 +77,26 @@ test "part 2" {
     try std.testing.expectEqual(part2("vrvbvg"), @as(u64, 33));
     try std.testing.expectEqual(part2("groovyyoyo"), @as(u64, 55));
     try std.testing.expectEqual(part2("roygbvroygbvroygbv"), @as(u64, 103));
+}
+
+pub fn main(init: std.process.Init) !void {
+    const args = try init.minimal.args.toSlice(init.arena.allocator());
+
+    if (args.len < 2) {
+        std.debug.print("usage: main <1|2>\n", .{});
+        return error.MissingPart;
+    }
+
+    const ans: u64 = if (std.mem.eql(u8, args[1], "1"))
+        try part1(input)
+    else if (std.mem.eql(u8, args[1], "2"))
+        try part2(input)
+    else
+        return error.InvalidPart;
+
+    var stdout_buf: [64]u8 = undefined;
+    var stdout_writer = std.Io.File.stdout().writer(init.io, &stdout_buf);
+    const stdout = &stdout_writer.interface;
+    try stdout.print("{}\n", .{ans});
+    try stdout.flush();
 }
