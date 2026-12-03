@@ -1,31 +1,51 @@
 import path from "node:path";
-import { info, parseAocArgs, usage, warn } from "./utils";
+import { info, parseAocArgs, usage, warn, type Lang, type Part } from "./utils";
 
-const { part, day, year, help } = parseAocArgs(undefined, { allowPart: true });
+const { part, day, year, langs, help } = parseAocArgs(undefined, { allowPart: true });
 if (help) {
-  usage("aoc test [part] [day] [year] [-p part] [-d day] [-y year]");
+  usage("aoc test [part] [day] [year] [-p part] [-d day] [-y year] [-l zig|ts]");
   process.exit(0);
 }
-await example(day, year, part);
+await example(day, year, part, langs);
 
-export async function example(day: number, year: number, part?: 1 | 2) {
+export async function example(
+  day: number,
+  year: number,
+  part?: Part,
+  langs: Lang[] = ["zig", "ts"],
+) {
   const dayStr = day.toString().padStart(2, "0");
-  const dir = path.join("src", year.toString(), `day${dayStr}`);
+  const dir = path.join(import.meta.dirname, `../src/${year}/day${dayStr}`);
 
   const zigFile = path.join(dir, "main.zig");
   const bunTestFile = path.join(dir, "index.test.ts");
 
-  const hasZig = await Bun.file(zigFile).exists();
-  const hasBunTest = await Bun.file(bunTestFile).exists();
+  const fileExistsZig = await Bun.file(zigFile).exists();
+  const fileExistsBunTest = await Bun.file(bunTestFile).exists();
 
-  if (!hasZig && !hasBunTest) {
-    warn(`no main.zig or index.test.ts found in ${dir}`);
+  const wantZig = langs.includes("zig");
+  const wantTs = langs.includes("ts");
+
+  if (wantZig && !fileExistsZig && langs.length === 1) {
+    warn(`no main.zig found in ${dir}`);
+    process.exit(1);
+  }
+  if (wantTs && !fileExistsBunTest && langs.length === 1) {
+    warn(`no index.test.ts found in ${dir}`);
+    process.exit(1);
+  }
+
+  const runZig = wantZig && fileExistsZig;
+  const runTs = wantTs && fileExistsBunTest;
+
+  if (!runZig && !runTs) {
+    warn(`no matching test files (${langs.join(", ")}) found in ${dir}`);
     process.exit(1);
   }
 
   let exitCode = 0;
 
-  if (hasZig) {
+  if (runZig) {
     info(`running zig test for ${year} day ${day}${part ? ` part ${part}` : ""}...`);
     const zigArgs = ["zig", "test", path.basename(zigFile)];
     if (part) {
@@ -37,10 +57,13 @@ export async function example(day: number, year: number, part?: 1 | 2) {
       stdout: "inherit",
       stderr: "inherit",
     });
-    exitCode = await zigProc.exited;
+    const zigCode = await zigProc.exited;
+    if (zigCode !== 0) {
+      exitCode = zigCode;
+    }
   }
 
-  if (hasBunTest) {
+  if (runTs) {
     info(`running bun test for ${year} day ${day}${part ? ` part ${part}` : ""}...`);
     const bunProc = Bun.spawn(
       [

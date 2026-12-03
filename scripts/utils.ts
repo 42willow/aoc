@@ -2,7 +2,7 @@ import { parseArgs as nodeParseArgs } from "node:util";
 import { styleText } from "node:util";
 import readline from "node:readline";
 
-function getEst(): [day: number, year: number] {
+export function getEst(): [day: number, year: number] {
   const now = new Date();
   const estDate = new Date(now.toLocaleString("en-US", { timeZone: "America/New_York" }));
   if (estDate.getMonth() !== 11) {
@@ -42,17 +42,47 @@ export function confirm(msg: string) {
 }
 
 export type Part = 1 | 2;
+export type Lang = "zig" | "ts";
 
 export interface ParsedAocArgs {
   part?: Part;
   day: number;
   year: number;
+  langs: Lang[];
   help: boolean;
 }
 
 export interface ParseAocOptions {
   allowPart?: boolean;
   requirePart?: boolean;
+}
+
+function normaliseLang(raw: string): Lang {
+  switch (raw.trim().toLowerCase()) {
+    case "z":
+    case "zig":
+      return "zig";
+    case "t":
+    case "ts":
+    case "bun":
+      return "ts";
+    default:
+      throw new Error(`lang must be zig or ts, got "${raw}"`);
+  }
+}
+
+function resolveLangs(rawLangs: string[] | undefined): Lang[] {
+  if (!rawLangs || rawLangs.length === 0) {
+    return ["zig", "ts"];
+  }
+
+  const parsed = rawLangs
+    .flatMap((entry) => entry.split(","))
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map(normaliseLang);
+
+  return [...new Set(parsed)];
 }
 
 export function parseAocArgs(
@@ -69,6 +99,7 @@ export function parseAocArgs(
       part: { type: "string", short: "p" },
       day: { type: "string", short: "d" },
       year: { type: "string", short: "y" },
+      lang: { type: "string", short: "l", multiple: true },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -110,5 +141,7 @@ export function parseAocArgs(
     throw new Error(`year is invalid, got "${rawYear}"`);
   }
 
-  return { part, day, year, help };
+  const langs = resolveLangs(values.lang as string[] | undefined);
+
+  return { part, day, year, langs, help };
 }
