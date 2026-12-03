@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { existsSync } from "node:fs";
 import { fetchInput, ApiError } from "./api";
-import { error, info, usage, confirm, parseAocArgs, type Lang } from "./utils";
+import { error, getEst, info, usage, confirm, parseAocArgs, type Lang } from "./utils";
 
 const { day, year, langs, help } = parseAocArgs(undefined, { allowPart: false });
 if (help) {
@@ -24,13 +24,19 @@ async function writeIfMissing(
   return "created";
 }
 
-export async function scaffold(day: number, year: number, langs: Lang[] = ["zig", "ts"]) {
-  const dayStr = day.toString().padStart(2, "0");
+export async function scaffold(
+  day: number | undefined,
+  year: number,
+  langs: Lang[] = ["zig", "ts"],
+) {
+  const [defaultDay] = getEst();
+  const targetDay = day ?? defaultDay;
+  const dayStr = targetDay.toString().padStart(2, "0");
   const templatesDir = path.join(import.meta.dirname, "../templates");
   const dayDir = path.join(import.meta.dirname, `../src/${year}/day${dayStr}`);
 
   console.log(styleText(["magenta", "bold"], `🔧 scaffolding`));
-  console.log(`${year}, day ${day} (${langs.join(", ")})`);
+  console.log(`${year}, day ${targetDay} (${langs.join(", ")})`);
 
   const targets: Array<{ path: string; content: string | ReturnType<typeof Bun.file> }> = [
     { path: path.join(dayDir, "example.txt"), content: "" },
@@ -75,7 +81,7 @@ export async function scaffold(day: number, year: number, langs: Lang[] = ["zig"
   let input = "";
   if (needInput) {
     info("fetching input...");
-    input = await fetchInput(day, year).catch((err) => {
+    input = await fetchInput(targetDay, year).catch((err) => {
       if (err instanceof ApiError) {
         if (err.status === 404) {
           error("input not available yet");

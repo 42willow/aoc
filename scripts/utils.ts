@@ -46,7 +46,7 @@ export type Lang = "zig" | "ts";
 
 export interface ParsedAocArgs {
   part?: Part;
-  day: number;
+  day?: number;
   year: number;
   langs: Lang[];
   help: boolean;
@@ -131,14 +131,21 @@ export function parseAocArgs(
     throw new Error("part argument is required (-p/--part or first positional)");
   }
 
-  const day = rawDay !== undefined ? Number.parseInt(rawDay, 10) : defaultDay;
   const year = rawYear !== undefined ? Number.parseInt(rawYear, 10) : defaultYear;
 
-  if (Number.isNaN(day) || day < 1 || day > 25) {
-    throw new Error(`day must be between 1 and 25, got "${rawDay}"`);
-  }
   if (Number.isNaN(year) || year < 2015) {
     throw new Error(`year is invalid, got "${rawYear}"`);
+  }
+
+  let day: number | undefined;
+  if (rawDay !== undefined) {
+    const parsedDay = Number.parseInt(rawDay, 10);
+    if (Number.isNaN(parsedDay) || parsedDay < 1 || parsedDay > 25) {
+      throw new Error(`day must be between 1 and 25, got "${rawDay}"`);
+    }
+    day = parsedDay;
+  } else if (rawYear === undefined) {
+    day = defaultDay;
   }
 
   const langs = resolveLangs(values.lang as string[] | undefined);

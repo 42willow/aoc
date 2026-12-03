@@ -1,7 +1,7 @@
 import { styleText } from "node:util";
 import path from "node:path";
 import { submitAnswer } from "./api";
-import { confirm, error, parseAocArgs, usage, warn, type Lang, type Part } from "./utils";
+import { confirm, error, getEst, parseAocArgs, usage, warn, type Lang, type Part } from "./utils";
 
 const { part, day, year, langs, help } = parseAocArgs(undefined, {
   allowPart: true,
@@ -40,8 +40,15 @@ async function runZigSolution(dayDir: string, part: Part): Promise<string> {
   return lines.at(-1) ?? "";
 }
 
-export async function solve(part: Part, day: number, year: number, langs: Lang[] = ["zig", "ts"]) {
-  const dayStr = day.toString().padStart(2, "0");
+export async function solve(
+  part: Part,
+  day: number | undefined,
+  year: number,
+  langs: Lang[] = ["zig", "ts"],
+) {
+  const [defaultDay] = getEst();
+  const targetDay = day ?? defaultDay;
+  const dayStr = targetDay.toString().padStart(2, "0");
   const dayDir = path.join(import.meta.dirname, `../src/${year}/day${dayStr}`);
 
   const zigFile = path.join(dayDir, "main.zig");
@@ -72,7 +79,7 @@ export async function solve(part: Part, day: number, year: number, langs: Lang[]
 
   console.log(
     styleText(["magenta", "bold"], "solving ") +
-      `${year}, day ${day} (part ${part}) [${[runZig && "zig", runTs && "ts"].filter(Boolean).join(", ")}]`,
+      `${year}, day ${targetDay} (part ${part}) [${[runZig && "zig", runTs && "ts"].filter(Boolean).join(", ")}]`,
   );
 
   let answer: string;
@@ -119,7 +126,7 @@ export async function solve(part: Part, day: number, year: number, langs: Lang[]
     process.exit(0);
   }
 
-  const correct = await submitAnswer(day, year, part, answer).catch((err) => {
+  const correct = await submitAnswer(targetDay, year, part, answer).catch((err) => {
     error(err instanceof Error ? err.message : String(err));
     return undefined;
   });

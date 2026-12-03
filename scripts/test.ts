@@ -1,3 +1,4 @@
+import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { info, parseAocArgs, usage, warn, type Lang, type Part } from "./utils";
 
@@ -6,14 +7,27 @@ if (help) {
   usage("aoc test [part] [day] [year] [-p part] [-d day] [-y year] [-l zig|ts]");
   process.exit(0);
 }
-await example(day, year, part, langs);
+await example(year, langs, part, day);
 
-export async function example(
+async function listScaffoldedDays(year: number): Promise<number[]> {
+  const yearDir = path.join(import.meta.dirname, `../src/${year}`);
+  const entries = await readdir(yearDir, { withFileTypes: true }).catch(() => []);
+
+  return entries
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => /^day(\d{2})$/.exec(entry.name)?.[1])
+    .filter((match): match is string => Boolean(match))
+    .map((numStr) => Number.parseInt(numStr, 10))
+    .filter((n) => n >= 1 && n <= 25)
+    .sort((a, b) => a - b);
+}
+
+async function runDayTests(
   day: number,
   year: number,
-  part?: Part,
-  langs: Lang[] = ["zig", "ts"],
-) {
+  part: Part | undefined,
+  langs: Lang[],
+): Promise<number> {
   const dayStr = day.toString().padStart(2, "0");
   const dir = path.join(import.meta.dirname, `../src/${year}/day${dayStr}`);
 
@@ -28,11 +42,11 @@ export async function example(
 
   if (wantZig && !fileExistsZig && langs.length === 1) {
     warn(`no main.zig found in ${dir}`);
-    process.exit(1);
+    return 1;
   }
   if (wantTs && !fileExistsBunTest && langs.length === 1) {
     warn(`no index.test.ts found in ${dir}`);
-    process.exit(1);
+    return 1;
   }
 
   const runZig = wantZig && fileExistsZig;
@@ -40,7 +54,7 @@ export async function example(
 
   if (!runZig && !runTs) {
     warn(`no matching test files (${langs.join(", ")}) found in ${dir}`);
-    process.exit(1);
+    return 1;
   }
 
   let exitCode = 0;
@@ -82,6 +96,30 @@ export async function example(
     const bunCode = await bunProc.exited;
     if (bunCode !== 0) {
       exitCode = bunCode;
+    }
+  }
+
+  return exitCode;
+}
+
+export async function example(
+  year: number,
+  langs: Lang[] = ["zig", "ts"],
+  part?: Part,
+  day?: number,
+) {
+  const days = day !== undefined ? [day] : await listScaffoldedDays(year);
+
+  if (days.length === 0) {
+    warn(`no day directories found for year ${year}`);
+    process.exit(1);
+  }
+
+  let exitCode = 0;
+  for (const d of days) {
+    const code = await runDayTests(d, year, part, langs);
+    if (code !== 0) {
+      exitCode = code;
     }
   }
 
