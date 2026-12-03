@@ -44,7 +44,7 @@ fn part1(allocator: std.mem.Allocator, data: []const u8) !u64 {
 
 fn part2(allocator: std.mem.Allocator, data: []const u8) !u64 {
     var lines = std.mem.tokenizeScalar(u8, data, '\n');
-    const uw: usize = lines.peek().?.len;
+    const width = lines.peek().?.len;
 
     var grid: std.ArrayListUnmanaged(u8) = .empty;
     defer grid.deinit(allocator);
@@ -53,38 +53,35 @@ fn part2(allocator: std.mem.Allocator, data: []const u8) !u64 {
     while (lines.next()) |line| {
         try grid.appendSlice(allocator, line);
     }
-    const uh: usize = grid.items.len / uw;
 
-    // for (0..uh) |y| {
-    //     std.debug.print("{s}\n", .{grid.items[y * uw ..][0..uw]});
-    // }
-
-    // go through and find squares, with the top left corner, a square has equal sides!
+    const height = grid.items.len / width;
+    const w: isize = @intCast(width);
+    const h: isize = @intCast(height);
     var count: u64 = 0;
+
+    // go through and find squares, with the leftmost corner, a square has equal sides!
     var y: isize = 0;
-    const w: isize = @intCast(uw);
-    const h: isize = @intCast(uh);
-    while (y < uh) : (y += 1) {
+    while (y < h) : (y += 1) {
         var x: isize = 0;
-        while (x < uw) : (x += 1) {
+        while (x < w) : (x += 1) {
             if (!isTree(grid.items, w, h, x, y)) continue;
 
-            var dy: isize = 0;
-            while (y + dy < uh) : (dy += 1) {
-                var dx: isize = 1;
-                while (x + dx < uw) : (dx += 1) {
-                    const rx = x + dx;
-                    const ry = y + dy;
+            // example
+            // .2...
+            // ....3
+            // .....
+            // 1....
+            // ...4.
+            // a = 1
+            // b = 3
 
-                    const bx = x + dx - dy;
-                    const by = y + dy + dx;
-
-                    const lx = x - dy;
-                    const ly = y + dx;
-
-                    if (isTree(grid.items, w, h, rx, ry) and
-                        isTree(grid.items, w, h, bx, by) and
-                        isTree(grid.items, w, h, lx, ly))
+            var b: isize = 0;
+            while (y + b < h) : (b += 1) {
+                var a: isize = 1;
+                while (x + a < w) : (a += 1) {
+                    if (isTree(grid.items, w, h, x + a, y - b) and // 2
+                        isTree(grid.items, w, h, x + a + b, y - b + a) and // 3
+                        isTree(grid.items, w, h, x + b, y + a)) // 4
                     {
                         count += 1;
                     }
