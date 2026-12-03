@@ -25,20 +25,19 @@ fn part2(allocator: std.mem.Allocator, data: []const u8) !u64 {
 }
 
 test "part 1" {
-    try std.testing.expectEqual(part1(std.testing.allocator, example), @as(u64, 0));
+    try std.testing.expectEqual(@as(u64, 0), part1(std.testing.allocator, example));
 }
 
 test "part 2" {
-    try std.testing.expectEqual(part2(std.testing.allocator, example), @as(u64, 0));
+    try std.testing.expectEqual(@as(u64, 0), part2(std.testing.allocator, example));
 }
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
     var safe: std.heap.SafeAllocator = .init(std.heap.page_allocator, .{});
     defer _ = safe.deinit();
     const allocator = safe.allocator();
 
-    const args = try std.process.argsAlloc(allocator);
-    defer std.process.argsFree(allocator, args);
+    const args = try init.minimal.args.toSlice(init.arena.allocator());
 
     if (args.len < 2) {
         std.debug.print("usage: main <1|2>\n", .{});
@@ -53,7 +52,7 @@ pub fn main() !void {
         return error.InvalidPart;
 
     var stdout_buf: [64]u8 = undefined;
-    var stdout_writer = std.fs.File.stdout().writer(&stdout_buf);
+    var stdout_writer = std.Io.File.stdout().writer(init.io, &stdout_buf);
     const stdout = &stdout_writer.interface;
     try stdout.print("{}\n", .{ans});
     try stdout.flush();

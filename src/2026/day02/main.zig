@@ -66,17 +66,17 @@ fn furthestIndex(curr_idx: usize, counts: *const [6]usize, len: usize) usize {
 }
 
 test "part 1" {
-    try std.testing.expectEqual(part1("obbvb"), @as(u64, 16));
-    try std.testing.expectEqual(part1("roygbv"), @as(u64, 11));
-    try std.testing.expectEqual(part1("vbgyor"), @as(u64, 30));
-    try std.testing.expectEqual(part1("vvvvvv"), @as(u64, 35));
+    try std.testing.expectEqual(@as(u64, 16), part1("obbvb"));
+    try std.testing.expectEqual(@as(u64, 11), part1("roygbv"));
+    try std.testing.expectEqual(@as(u64, 30), part1("vbgyor"));
+    try std.testing.expectEqual(@as(u64, 35), part1("vvvvvv"));
 }
 
 test "part 2" {
-    try std.testing.expectEqual(part2("rybryb"), @as(u64, 32));
-    try std.testing.expectEqual(part2("vrvbvg"), @as(u64, 33));
-    try std.testing.expectEqual(part2("groovyyoyo"), @as(u64, 55));
-    try std.testing.expectEqual(part2("roygbvroygbvroygbv"), @as(u64, 103));
+    try std.testing.expectEqual(@as(u64, 32), part2("rybryb"));
+    try std.testing.expectEqual(@as(u64, 33), part2("vrvbvg"));
+    try std.testing.expectEqual(@as(u64, 55), part2("groovyyoyo"));
+    try std.testing.expectEqual(@as(u64, 103), part2("roygbvroygbvroygbv"));
 }
 
 pub fn main(init: std.process.Init) !void {

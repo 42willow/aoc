@@ -86,11 +86,11 @@ fn findThree(ids: *const Ids, side: Side) [3]?Entry {
 }
 
 test "part 1" {
-    try std.testing.expectEqual(part1(std.testing.allocator, example), @as(u64, 186276));
+    try std.testing.expectEqual(@as(u64, 186276), part1(std.testing.allocator, example));
 }
 
 test "part 2" {
-    try std.testing.expectEqual(part2(std.testing.allocator, example), @as(u64, 193050));
+    try std.testing.expectEqual(@as(u64, 193050), part2(std.testing.allocator, example));
 }
 
 pub fn main(init: std.process.Init) !void {
