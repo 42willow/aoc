@@ -32,11 +32,11 @@ export function partTwo(input: ReturnType<typeof parse>): string {
   for (const tile of input[input.length - 1]!) {
     if (typeof tile === "number") total += tile;
   }
-  printGrid(grid);
+  // printGrid(grid);
   return total.toString();
 }
 
-function printGrid(grid: Tile[][]): void {
+function _printGrid(grid: Tile[][]): void {
   console.log("\n------grid-----");
   for (const line of grid) {
     console.log(line.join(""));

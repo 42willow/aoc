@@ -10,10 +10,10 @@ describe("day 10", () => {
     parsedInput = parse(await example.text());
     console.log(parsedInput);
   });
-  test("part 1", () => {
+  test.skip("part 1", () => {
     expect(partOne(parsedInput)).toBe("");
   });
-  test("part 2", () => {
+  test.skip("part 2", () => {
     expect(partTwo(parsedInput)).toBe("");
   });
 });

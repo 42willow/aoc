@@ -31,7 +31,8 @@ export function parse(input: string): Machine[] {
       .map((x) => x.slice(1, -1))
       .map((x) => x.split(",").map((x) => parseInt(x)));
 
-    if (!match || !groups || !lights || !buttons) throw new Error("error parsing, no match for line found");
+    if (!match || !groups || !lights || !buttons)
+      throw new Error("error parsing, no match for line found");
 
     output.push({
       lights,
@@ -46,7 +47,7 @@ export function partOne(input: ReturnType<typeof parse>): string {
   for (const machine of input) {
     // const lightStates: boolean[][] = [new Array(machine.lights.length).fill(false)];
     // console.log(lightStates);
-    console.log(bfs(new Array(machine.lights.length).fill(false), machine.lights, machine.buttons));
+    // console.log(bfs(new Array(machine.lights.length).fill(false), machine.lights, machine.buttons));
     // console.log(toggleLights([true, false, false], [2]));
   }
 
@@ -72,12 +73,12 @@ function bfs(initialState: boolean[], targetState: boolean[], buttons: Button[])
 
         if (!visited.has(stateKey)) {
           visited.add(stateKey);
-          console.log("pressed button", button);
+          // console.log("pressed button", button);
           // console.log("adding", newState, "to queue");
           queue.push(newState);
         }
       }
-      console.log("blah");
+      // console.log("blah");
     }
     presses++;
   }
