@@ -13,53 +13,8 @@ fn part1(allocator: std.mem.Allocator, data: []const u8) !u64 {
     }
 
     var count: usize = 0;
-
-    // loop through each line / barcode
-    for (barcodes.items, 1..) |barcode, i| {
-        // if (i != 2) continue; // DEBUG
-        std.debug.print("{d}: {s}\n", .{ i, barcode }); // DEBUG
-
-        // ok so we need to see whats the smallest repeating pattern that goes the whole way (minus cutoff)
-        // to do this we get a slice [0 .. upper], where upper is exclusive
-        // once we've reached the upper, the for loop is finshed, and we give up and just do the whole length
-
-        var found_pattern = false;
-
-        // loop through each potential pattern
-        var pattern_buf: [1024]u8 = undefined;
-        find: for (1..barcode.len) |upper| {
-            @memcpy(pattern_buf[0..upper], barcode[0..upper]);
-            var pattern: []u8 = pattern_buf[0..upper];
-
-            // std.debug.print("\n[0..{}] {s}\n", .{ upper, pattern });
-
-            // check every character in barcode against pattern[index % pattern.len]
-            // replace any wildcards with a char if necessary
-            for (barcode, 0..) |c, idx| {
-                const j = idx % pattern.len;
-                if (c == '?' or c == pattern[j]) {
-                    continue;
-                } else if (pattern[j] == '?') {
-                    pattern[j] = c;
-                    // std.debug.print("         [idx: {}] wildcard resolved, new pattern: {s}\n", .{ idx, pattern });
-                } else {
-                    // std.debug.print("         [idx: {}] '{c}' != '{c}', abandoning pattern\n", .{ idx, c, pattern[j] });
-                    // give up on this pattern and try the next
-                    continue :find;
-                }
-            }
-
-            // only reached if every character in barcode matched
-            found_pattern = true;
-            std.debug.print("matched pattern: {s}\n", .{pattern});
-            count += pattern.len;
-            break :find; // stop searching, go onto next barcode
-        }
-
-        if (!found_pattern) {
-            std.debug.print("didn't find match for this barcode, using full count\n", .{});
-            count += barcode.len;
-        }
+    for (barcodes.items) |barcode| {
+        count += count_instructions(barcode);
     }
 
     return count;
@@ -68,51 +23,35 @@ fn part1(allocator: std.mem.Allocator, data: []const u8) !u64 {
 fn part2(allocator: std.mem.Allocator, data: []const u8) !u64 {
     const barcode = try std.mem.replaceOwned(u8, allocator, data, "\n", "");
     defer allocator.free(barcode);
+    return count_instructions(barcode);
+}
 
-    var count: usize = 0;
-
-    // ok so we need to see whats the smallest repeating pattern that goes the whole way (minus cutoff)
-    // to do this we get a slice [0 .. upper], where upper is exclusive
-    // once we've reached the upper, the for loop is finshed, and we give up and just do the whole length
-
+fn count_instructions(barcode: []const u8) u64 {
+    var count: u64 = 0;
     var found_pattern = false;
 
-    // loop through each potential pattern
     var pattern_buf: [2048]u8 = undefined;
     find: for (1..barcode.len) |upper| {
         @memcpy(pattern_buf[0..upper], barcode[0..upper]);
         var pattern: []u8 = pattern_buf[0..upper];
 
-        // std.debug.print("\n[0..{}] {s}\n", .{ upper, pattern });
-
-        // check every character in barcode against pattern[index % pattern.len]
-        // replace any wildcards with a char if necessary
-        for (barcode, 0..) |c, idx| {
-            const j = idx % pattern.len;
+        for (barcode, 0..) |c, i| {
+            const j = i % pattern.len;
             if (c == '?' or c == pattern[j]) {
                 continue;
             } else if (pattern[j] == '?') {
                 pattern[j] = c;
-                // std.debug.print("         [idx: {}] wildcard resolved, new pattern: {s}\n", .{ idx, pattern });
             } else {
-                // std.debug.print("         [idx: {}] '{c}' != '{c}', abandoning pattern\n", .{ idx, c, pattern[j] });
-                // give up on this pattern and try the next
                 continue :find;
             }
         }
 
-        // only reached if every character in barcode matched
         found_pattern = true;
-        std.debug.print("matched pattern: {s}\n", .{pattern});
         count += pattern.len;
-        break :find; // stop searching, go onto next barcode
+        break :find;
     }
 
-    if (!found_pattern) {
-        std.debug.print("didn't find match for this barcode, using full count\n", .{});
-        count += barcode.len;
-    }
-
+    if (!found_pattern) count += barcode.len;
     return count;
 }
 
