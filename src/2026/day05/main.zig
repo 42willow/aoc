@@ -2,28 +2,19 @@ const std = @import("std");
 const input = @embedFile("./input.txt");
 const example = @embedFile("./example.txt");
 
-fn part1(allocator: std.mem.Allocator, data: []const u8) !u64 {
-    _ = allocator;
-    const line = data[0 .. std.mem.indexOfScalar(u8, data, '\n') orelse data.len];
-    var visited: std.StaticBitSet(10000) = .empty;
-
-    pressButtons(&visited, line, 0, 3);
-
-    var count: usize = 0;
-    var it = visited.iterator(.{});
-    while (it.next()) |val| {
-        count += val;
-        // std.debug.print("{}\n", .{val});
-    }
-    return count;
+fn part1(data: []const u8) !u64 {
+    return solve(data, 3);
 }
 
-fn part2(allocator: std.mem.Allocator, data: []const u8) !u64 {
-    _ = allocator;
+fn part2(data: []const u8) !u64 {
+    return solve(data, null);
+}
+
+fn solve(data: []const u8, max_depth: ?u8) !u64 {
     const line = data[0 .. std.mem.indexOfScalar(u8, data, '\n') orelse data.len];
     var visited: std.StaticBitSet(10000) = .empty;
 
-    pressButtons(&visited, line, 0, null);
+    pressButtons(&visited, line, 0, max_depth);
 
     var count: usize = 0;
     var it = visited.iterator(.{});
@@ -74,20 +65,16 @@ fn pressButton(value: usize, btn: []const u8) !usize {
 }
 
 test "part 1" {
-    try std.testing.expectEqual(@as(u64, 4268), part1(std.testing.allocator, example));
-    try std.testing.expectEqual(@as(u64, 18997), part1(std.testing.allocator, input));
+    try std.testing.expectEqual(@as(u64, 4268), part1(example));
+    try std.testing.expectEqual(@as(u64, 18997), part1(input));
 }
 
 test "part 2" {
-    try std.testing.expectEqual(@as(u64, 35332647), part2(std.testing.allocator, example));
-    try std.testing.expectEqual(@as(u64, 41593922), part2(std.testing.allocator, input));
+    try std.testing.expectEqual(@as(u64, 35332647), part2(example));
+    try std.testing.expectEqual(@as(u64, 41593922), part2(input));
 }
 
 pub fn main(init: std.process.Init) !void {
-    var safe: std.heap.SafeAllocator = .init(std.heap.page_allocator, .{});
-    defer _ = safe.deinit();
-    const allocator = safe.allocator();
-
     const args = try init.minimal.args.toSlice(init.arena.allocator());
 
     if (args.len < 2) {
@@ -96,9 +83,9 @@ pub fn main(init: std.process.Init) !void {
     }
 
     const ans: u64 = if (std.mem.eql(u8, args[1], "1"))
-        try part1(allocator, input)
+        try part1(input)
     else if (std.mem.eql(u8, args[1], "2"))
-        try part2(allocator, input)
+        try part2(input)
     else
         return error.InvalidPart;
 
